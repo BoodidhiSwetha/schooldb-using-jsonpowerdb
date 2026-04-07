@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Enrollment Form</title>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="http://login2explore.com/jpdb/resources/js/0.0.3/jpdb-commons.js"></script>
+</head>
+
+<body>
+
+<h2>Student Enrollment Form</h2>
+
+<form id="studentForm">
+
+    Roll No: <input type="text" id="rollNo"><br><br>
+    Name: <input type="text" id="name"><br><br>
+    Class: <input type="text" id="class"><br><br>
+    Birth Date: <input type="date" id="birth"><br><br>
+    Address: <input type="text" id="address"><br><br>
+    Enrollment Date: <input type="date" id="enroll"><br><br>
+
+    <button type="button" id="saveBtn" onclick="saveData()">Save</button>
+    <button type="button" id="updateBtn" onclick="updateData()">Update</button>
+    <button type="button" id="resetBtn" onclick="resetForm()">Reset</button>
+
+</form>
+
+<script>
+
+// 🔐 TOKEN (ONLY ONCE HERE)
+var connToken = "90934793|-31949238776104312|90958204";
+
+var dbName = "SCHOOL-DB";
+var relName = "STUDENT-TABLE";
+var baseUrl = "http://api.login2explore.com:5577";
+var iml = "/api/iml";
+var irl = "/api/irl";
+
+// 👉 Page Load
+$(document).ready(function () {
+    resetForm();
+});
+
+// 🔹 Reset Form
+function resetForm() {
+    $("#studentForm")[0].reset();
+
+    $("#rollNo").prop("disabled", false);
+    $("#name, #class, #birth, #address, #enroll").prop("disabled", true);
+
+    $("#saveBtn, #updateBtn").prop("disabled", true);
+
+    $("#rollNo").focus();
+}
+
+// 🔹 Check Roll No
+$("#rollNo").blur(function () {
+
+    var roll = $("#rollNo").val();
+
+    var getReq = createGET_BY_KEYRequest(
+        connToken,
+        dbName,
+        relName,
+        JSON.stringify({rollNo: roll})
+    );
+
+    jQuery.ajaxSetup({async: false});
+    var res = executeCommandAtGivenBaseUrl(getReq, baseUrl, irl);
+    jQuery.ajaxSetup({async: true});
+
+    if (res.status === 400) {
+        // NOT FOUND → SAVE
+        $("#saveBtn, #resetBtn").prop("disabled", false);
+        $("#name, #class, #birth, #address, #enroll").prop("disabled", false);
+        $("#name").focus();
+    } else {
+        // FOUND → UPDATE
+        var data = JSON.parse(res.data).record;
+
+        $("#name").val(data.name);
+        $("#class").val(data.class);
+        $("#birth").val(data.birth);
+        $("#address").val(data.address);
+        $("#enroll").val(data.enroll);
+
+        $("#rollNo").prop("disabled", true);
+
+        $("#updateBtn, #resetBtn").prop("disabled", false);
+        $("#name, #class, #birth, #address, #enroll").prop("disabled", false);
+        $("#name").focus();
+    }
+});
+
+// 🔹 Save Data
+function saveData() {
+
+    var jsonStr = JSON.stringify({
+        rollNo: $("#rollNo").val(),
+        name: $("#name").val(),
+        class: $("#class").val(),
+        birth: $("#birth").val(),
+        address: $("#address").val(),
+        enroll: $("#enroll").val()
+    });
+
+    var req = createPUTRequest(connToken, jsonStr, dbName, relName);
+
+    jQuery.ajaxSetup({async: false});
+    executeCommandAtGivenBaseUrl(req, baseUrl, iml);
+    jQuery.ajaxSetup({async: true});
+
+    alert("Data Saved Successfully!");
+    resetForm();
+}
+
+// 🔹 Update Data
+function updateData() {
+
+    var jsonStr = JSON.stringify({
+        rollNo: $("#rollNo").val(),
+        name: $("#name").val(),
+        class: $("#class").val(),
+        birth: $("#birth").val(),
+        address: $("#address").val(),
+        enroll: $("#enroll").val()
+    });
+
+    var req = createUPDATERecordRequest(connToken, jsonStr, dbName, relName);
+
+    jQuery.ajaxSetup({async: false});
+    executeCommandAtGivenBaseUrl(req, baseUrl, iml);
+    jQuery.ajaxSetup({async: true});
+
+    alert("Data Updated Successfully!");
+    resetForm();
+}
+
+</script>
+
+</body>
+</html>
